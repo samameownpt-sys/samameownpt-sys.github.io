@@ -107,6 +107,8 @@ body.pc .np{caret-color:auto;cursor:text}body.pc .cd>button.op:hover,body.pc .un
 #cal{margin-inline:0;padding-inline:14px;border:1px solid var(--line);border-radius:14px}#t-cust label,#t-list .two{max-width:560px}.sv{bottom:20px}
 #dlg.wide{width:min(1040px,calc(100vw - 48px))}#dlg.wide .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}}
 @media(min-width:900px){#dlg #toast{bottom:112px}}
+/* จอกว้าง: เห็นเฉพาะห้องที่เลือก */
+#stage.in #view.crop{background:#fff3ea}#view.roomy #h-top{left:24px;right:24px;top:24px}#view.roomy #h-name{background:none;padding:0;font-size:17px;max-width:240px;line-height:1.55}#view.roomy #h-name b{font-size:28px}#view.roomy #h-bot{left:24px;bottom:24px;justify-content:flex-start}#view.roomy #h-l{left:calc(var(--cl) - 62px)}#view.roomy #h-r{right:calc(var(--cr) - 62px)}
 </style>
 <main class="w">
 <div id="v-book"></div>
@@ -319,12 +321,13 @@ const fsv=gl.createVertexArray(),FLIP=[1,0,0,0,0,-1,0,0,0,0,1,0,0,0,0,1];
 let mode='out',cur=-1,busy=false,yaw=0,pit=.4,iy=0,ip=0,cam=null,raf=0,CP=null;
 const asp=()=>cv.clientWidth/Math.max(1,cv.clientHeight);
 const orbit=()=>{const f=.8,a=asp(),t=[0,.95,RL*.48],r=Math.max((RW+RL*TA)*.79/Math.tan(f/2)/Math.max(a,.1),1.75/Math.tan(f/2))+RL*.42,d=dirOf(yaw,pit);return{p:t.map((x,i)=>x+d[i]*r),d:d.map(x=>-x),f}};
+const wide=()=>asp()>1.25,fvOf=n=>wide()?2*Math.atan(n.h*.5*(n.big?1.13:1.05)/(n.big?1.4:1)):n.fv;let clip='';const crop=(w,h)=>{let c='',r=null;if(mode==='in'&&!busy&&wide()){const n=U[cur],q=[[-1,0],[1,0],[-1,1],[1,1]].map(([i,j])=>{const p=ap(n.m,[i*n.w/2,j*n.h,n.d]),c=[0,1,3].map(k=>CP[k]*p[0]+CP[4+k]*p[1]+CP[8+k]*p[2]+CP[12+k]);return[(c[0]/c[2]*.5+.5)*w,(.5-c[1]/c[2]*.5)*h]}),X=q.map(p=>p[0]),Y=q.map(p=>p[1]);r={l:Math.max(0,Math.min(...X)),r:Math.max(0,w-Math.max(...X)),t:Math.max(0,Math.min(...Y)),b:Math.max(0,h-Math.max(...Y))};c=`inset(${r.t.toFixed(1)}px ${r.r.toFixed(1)}px ${r.b.toFixed(1)}px ${r.l.toFixed(1)}px round 16px)`}if(c!==clip){clip=c;cv.style.clipPath=c;o.onclip?.(r)}};
 const inval=()=>{if(!raf)raf=requestAnimationFrame(frame)};let tw=null,Qy=2,ft=0,fn=0,fa=0;
 const go=(ms,fn)=>new Promise(r=>{if(slow){fn(1);inval();return r()}tw={t:performance.now(),ms,fn,r};inval()}),ez=t=>t<.5?4*t*t*t:1-(2-2*t)**3/2;
 const fly=(b,ms,ex)=>{const a={...cam};return go(ms,k=>{const t=ez(k);cam={p:mix(a.p,b.p,t),d:nm(mix(nm(a.d),nm(b.d),t)),f:a.f+(b.f-a.f)*t};ex?.(t)})};
 function frame(now){raf=0;const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h||gl.isContextLost()){if(tw)inval();return}
  if(tw){const k=Math.min(1,Math.max(0,(now-tw.t)/tw.ms)),q=tw;q.fn(k);if(k>=1){tw=null;q.r()}inval();if(ft&&now-ft<400){fa+=now-ft;if(++fn===14){if(fa/fn>38&&Qy>0)Qy--;fn=fa=0}}ft=now}
- else ft=0;if(!tw&&!busy)cam=mode==='in'?{p:U[cur].fr,d:dirOf(iy,ip),f:U[cur].fv}:orbit();
+ else ft=0;if(!tw&&!busy)cam=mode==='in'?{p:U[cur].fr,d:dirOf(iy,ip),f:fvOf(U[cur])}:orbit();
  const r=Math.min(devicePixelRatio||1,Qy===2?2:1.4),W=Math.round(w*r),Hh=Math.round(h*r);if(cv.width!==W||cv.height!==Hh){cv.width=W;cv.height=Hh}
  const LD=nm([-.28,1,.5]),lc=[0,.6,RL/2],lv=view(lc.map((x,i)=>x+LD[i]*9),LD.map(x=>-x)),e=RL/2+1.9,LP=mul([1/e,0,0,0,0,1/e,0,0,0,0,-2/18,0,0,0,-1,1],lv);
  gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.depthMask(true);
@@ -336,13 +339,13 @@ function frame(now){raf=0;const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h||gl
  if(fx){gl.viewport(0,0,tg.w,tg.h);gl.bindFramebuffer(gl.FRAMEBUFFER,tg.f[0]);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.useProgram(P2.p);gl.uniformMatrix4fv(P2.u.LP,false,CP);for(const g of gs)if(g.on&&!g.glass){gl.uniformMatrix4fv(P2.u.M,false,g.m);gl.bindVertexArray(g.va);gl.drawArrays(gl.TRIANGLES,0,g.n)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,tg.f[1]);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.useProgram(P3.p);bind(4,tg.z);gl.uniform1i(P3.u.Z,4);gl.uniform2f(P3.u.X,tg.w,tg.h);const t=Math.tan(cam.f/2);gl.uniform4f(P3.u.V,t*w/h,t,nr,40);gl.bindVertexArray(fsv);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
   gl.bindFramebuffer(gl.FRAMEBUFFER,tg.f[2]);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);scene(mul(CP,FLIP),1,tg.w,tg.h);bind(2,tg.ao);bind(3,tg.rf)}
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,Hh);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);scene(CP,0,W,Hh);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,Hh);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);scene(CP,0,W,Hh);crop(w,h);
  gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(u.G,1);for(const g of gs)if(g.glass)D(g);gl.depthMask(true);
  U.forEach((n,i)=>{const b=o.pin(i);if(!b)return;const p=n.pin,c=[0,1,2,3].map(j=>CP[j]*p[0]+CP[4+j]*p[1]+CP[8+j]*p[2]+CP[12+j]),v=mode==='out'&&!busy&&dot(sub(cam.p,p),n.fw)<-.2;b.style.visibility=v?'visible':'hidden';if(v)b.style.transform=`translate(${(c[0]/c[3]*.5+.5)*w}px,${(.5-c[1]/c[3]*.5)*h}px) translate(-50%,-50%)`})}
 let next=null;
 const run=async job=>{if(busy){next=job;return}busy=true;try{await job()}finally{busy=false;inval()}if(next){const j=next;next=null;run(j)}};
 async function out(back=true){const n=U[cur];mode='out';if(back){cv.style.touchAction='pan-y';o.onmode('out',-1)}await go(260,k=>{n.o=1-k;doors(n)});if(n.cat)n.cat.on=false;cur=-1;mark();if(back)await fly(orbit(),1000)}
-async function into(i){if(!U[i]||(mode==='in'&&cur===i))return;if(!cam)cam=orbit();o.onmode('fly',i);if(mode==='in')await out(false);const n=U[i];cur=i;mark();if(n.cat)n.cat.on=true;await fly({p:n.fr,d:n.fw,f:n.fv},1100);await go(380,k=>{n.o=ez(k);doors(n)});mode='in';iy=Math.atan2(n.fw[0],n.fw[2]);ip=0;o.onmode('in',i)}
+async function into(i){if(!U[i]||(mode==='in'&&cur===i))return;if(!cam)cam=orbit();o.onmode('fly',i);if(mode==='in')await out(false);const n=U[i];cur=i;mark();if(n.cat)n.cat.on=true;await fly({p:n.fr,d:n.fw,f:fvOf(n)},1100);await go(380,k=>{n.o=ez(k);doors(n)});mode='in';iy=Math.atan2(n.fw[0],n.fw[2]);ip=0;o.onmode('in',i)}
 const enter=i=>run(()=>into(i)),leave=()=>run(async()=>{if(mode==='in')await out()});
 let dn=null;cv.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,m:0};try{cv.setPointerCapture(e.pointerId)}catch{}});
 cv.addEventListener('pointermove',e=>{if(!dn||busy||mode==='in')return;const dx=e.clientX-dn.x,dy=e.clientY-dn.y;dn.m+=Math.abs(dx)+Math.abs(dy);dn.x=e.clientX;dn.y=e.clientY;{yaw=Math.max(-.95,Math.min(.95,yaw-dx*.006));pit=Math.max(.16,Math.min(1.15,pit+dy*.004))}inval()});
@@ -597,7 +600,7 @@ function fail3(){V=null;$('stage').className='';for(const i of['cv','h-top','h-b
 let m3='out',dx0=null;const dragged={};function hint(){$('hint').hidden=!V||m3!=='out'||!!dragged[m3]}
 $('cv').addEventListener('pointerdown',e=>dx0=e.clientX);$('cv').addEventListener('pointermove',e=>{if(dx0!==null&&Math.abs(e.clientX-dx0)>12&&m3!=='fly'){dragged[m3]=1;hint()}});for(const n of['pointerup','pointercancel'])$('cv').addEventListener(n,()=>dx0=null);
 document.fonts?.load?.('600 40px Mitr','ว่าง').then(()=>V?.repaint(),()=>{});
-function init3(){$('cv').hidden=false;try{V=make3D({cv:$('cv'),pin:i=>$('pins').children[i],fail:fail3,onmode(m,i){m3=m;hint();at=m==='out'?-1:i;$('stage').className=m==='out'?'on':'on in';$('sayt').textContent=m==='out'?'กดหมายเลขห้องดูราคา':'กดดูราคาและขนาดห้องนี้';if($('stage').dataset.max)$('stage').classList.add('max');$('h-name').hidden=i<0;$('h-bot').hidden=$('h-out').hidden=$('h-l').hidden=$('h-r').hidden=m!=='in';sync3();}})}catch(e){console.error(e);V=null}if(!V)return fail3();$('stage').className='on';$('h-top').hidden=$('h-max').hidden=false;$('say').hidden=false;hint()}
+function init3(){$('cv').hidden=false;try{V=make3D({cv:$('cv'),pin:i=>$('pins').children[i],fail:fail3,onclip(r){const v=$('view');v.classList.toggle('crop',!!r);v.classList.toggle('roomy',!!r&&r.l>320&&r.r>120);if(r){v.style.setProperty('--cl',r.l+'px');v.style.setProperty('--cr',r.r+'px')}},onmode(m,i){m3=m;hint();at=m==='out'?-1:i;$('stage').className=m==='out'?'on':'on in';$('sayt').textContent=m==='out'?'กดหมายเลขห้องดูราคา':'กดดูราคาและขนาดห้องนี้';if($('stage').dataset.max)$('stage').classList.add('max');$('h-name').hidden=i<0;$('h-bot').hidden=$('h-out').hidden=$('h-l').hidden=$('h-r').hidden=m!=='in';sync3();}})}catch(e){console.error(e);V=null}if(!V)return fail3();$('stage').className='on';$('h-top').hidden=$('h-max').hidden=false;$('say').hidden=false;hint()}
 function sync3(){if(!V)return;const l=units3(),s=JSON.stringify(l.map(u=>[u.r.id,u.kind]));if(s!==sig&&V.build(l)){sig=s;$('pins').innerHTML=l.map((u,i)=>`<button data-p="${i}">${i+1}</button>`).join('')}
  const[a,z]=span(),sv=l.map(u=>!gotB||u.r.open===false?0:isFree(u.r,u.k,a,z)?1:-1);V.status(sv);$('when').innerHTML=`<b>${h(spanT())}</b><span class="sg">ว่าง ${sv.filter(x=>x>0).length}</span><span class="sr">ติดจอง ${sv.filter(x=>x<0).length}</span>`;$('when').hidden=!gotB;
  l.forEach((u,i)=>{const p=$('pins').children[i],n=`${u.r.name} ${u.k}`,t=sv[i]>0?'ว่าง':sv[i]<0?'ติดจอง':'';if(!p)return;p.className=(sv[i]>0?'ok':sv[i]<0?'full':'');p.setAttribute('aria-label',`เข้าดู ${n} ${t}`);});
